@@ -123,7 +123,7 @@ pub fn plan(ctx: &Home, s: &Setup, w: &mut WriteSet) -> Result<()> {
         cfg!(target_os = "macos") || cfg!(target_os = "linux"),
         "Full services require launchd or systemd"
     );
-    if !ctx.base.join("state.json").exists() {
+    if !ctx.base.join("postgres").exists() {
         ensure!(
             !ctx.home
                 .join(".local/share/cortex/microd.sock")
@@ -238,9 +238,13 @@ fn registration(ctx: &Home, start: bool) -> Result<()> {
     Ok(())
 }
 fn compose(ctx: &Home, start: bool) -> Result<()> {
+    // Scope Compose resources to the installation. A reinstall must never
+    // adopt a retained database volume with different credentials.
+    let digest = digest(&ctx.base.join("db.env"))?;
+    let project = format!("cortexgate-local-{}", &digest[..16]);
     let mut c = Command::new("docker");
     c.current_dir(&ctx.base)
-        .args(["compose", "-p", "cortexgate-local", "-f", "compose.yaml"]);
+        .args(["compose", "-p", &project, "-f", "compose.yaml"]);
     if start {
         c.args(["up", "-d", "--wait"]);
     } else {
@@ -261,8 +265,12 @@ pub fn provision(ctx: &Home, st: &mut State, s: &Setup) -> Result<()> {
         "Verify model downloads and free space"
     );
     st.docker = s.postgres_file.is_none() && ctx.base.join("compose.yaml").exists();
-    if st.docker {
-        compose(ctx, true)?;
+    if st.docker
+        && let Err(err) = compose(ctx, true)
+    {
+        compose(ctx, false)
+            .context("Compose failed. Check the local database service before retrying")?;
+        return Err(err);
     }
     let result = (|| -> Result<()> {
         let auth = ctx.base.join("local-auth");

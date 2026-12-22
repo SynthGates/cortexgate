@@ -18,6 +18,14 @@ Wave 46 is a build preview. Signed distribution assets are scheduled for Wave 47
 - `cortexgate status --network` lists managed destinations. `cortexgate doctor --report` writes a diagnostic summary under ~/.config/cortex/gate with no config contents. `cortexgate demo` runs a verified two-call edit inside a disposable project.
 - `cortexgate uninstall --restore-providers` restores managed originals. Review subsequent manual edits before uninstalling. Private backups, database volumes and shared model weights are retained to avoid data loss.
 
+## Provider setup and calibration
+
+1. Run `cortexgate setup providers --dry-run` to preview or `cortexgate setup providers --non-interactive` to merge settings. The interactive installer also offers this step. Codex and AGY use separate temporary config sync workspaces. Existing hooks, notes and TOML keys take precedence. The tool backs up changes under `~/.config/cortex/backups` and leaves custom skills and rules in place. Claude receives a detection notice only.
+2. Run `cortexgate doctor --verify-plugins` and follow any manual steps. This checks local extension manifests for installed providers. Confirm activation in your editor separately.
+3. Run `cortexgate calibrate` in the project. It uses a temporary home for the configuration audit and prints a proposed runtime and disabled secret template. The graph indicator checks for a nonempty local index. Review project-specific settings with the owner. The optional `--copy` copies only the static prompt. No model runs or policy writes occur during calibration.
+4. For optional OS preflight, run `cortexgate setup --enable-permit`. By default this feature is off. The CLI checks the OS authorization backend and exact read-only templates. All actual OS authorization stays with the owner. The CLI handles no OS passwords and grants no privileges. CI, delegate and deny contexts are rejected.
+5. Use `python3 tests/providers.py target/debug/cortexgate /absolute/path/to/csx` to run disposable setup and rollback checks.
+
 ## Release contract
 
 Each asset lives under BASE/TAG with a macos-aarch64, macos-x86_64, linux-x86_64 or windows-x86_64 prefix followed by a hyphen. Prefix the manifest SHA256SUMS, detached SHA256SUMS.sig and each binary. The first line of the manifest is `cortexgate-release-v1 TAG TARGET`. Remaining lines use lowercase SHA-256 hex, two spaces and the unprefixed binary name including any .exe suffix. Sign the exact bytes with the pinned Ed25519 release key using OpenSSH namespace cortexgate-release-v1. Keep the signer file and embedded bootstrap pins synchronized. A release key change requires redistribution of a trusted installer.

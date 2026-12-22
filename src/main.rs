@@ -9,7 +9,9 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
+mod calibration;
 mod platform;
+mod providers;
 mod release;
 mod state;
 use release::*;
@@ -44,6 +46,13 @@ enum Action {
     Doctor {
         #[arg(long)]
         report: bool,
+        #[arg(long)]
+        verify_plugins: bool,
+    },
+    /// Print an approval-only calibration draft
+    Calibrate {
+        #[arg(long)]
+        copy: bool,
     },
     Demo,
     #[command(hide = true)]
@@ -53,6 +62,11 @@ enum Action {
 }
 #[derive(Args, Default)]
 struct Setup {
+    #[arg(value_parser=["providers"])]
+    scope: Option<String>,
+    /// Enable owner-confirmed OS preflight only
+    #[arg(long)]
+    enable_permit: bool,
     #[arg(long, value_enum)]
     profile: Option<Profile>,
     #[arg(long)]
@@ -114,6 +128,28 @@ fn run() -> Result<()> {
     }
 
     let upgrade = matches!(cli.action, Action::Upgrade(_));
+    if let Action::Setup(s) | Action::Upgrade(s) = &cli.action {
+        ensure!(
+            !upgrade || s.scope.is_none(),
+            "Use setup providers for provider settings"
+        );
+        if s.enable_permit {
+            providers::require_owner()?;
+        }
+        if cli.dry_run
+            && (s.scope.is_some()
+                || (s.enable_permit
+                    && !upgrade
+                    && s.profile.is_none()
+                    && providers::csx(&ctx).is_ok()))
+        {
+            println!(
+                "Plan only. Back up and merge provider settings. Owner preflight requested {}",
+                s.enable_permit
+            );
+            return Ok(());
+        }
+    }
     if cli.dry_run {
         let st = ctx.read()?;
         println!("Plan only. Destination {}", ctx.bin.display());
@@ -126,6 +162,16 @@ fn run() -> Result<()> {
         }
         return Ok(());
     }
+    if let Action::Calibrate { copy } = cli.action {
+        return calibration::draft(&ctx, &ctx.read()?, copy);
+    }
+    if let Action::Doctor {
+        verify_plugins: true,
+        report: false,
+    } = cli.action
+    {
+        return calibration::plugins(&ctx);
+    }
     let _lock = ctx.lock()?;
     let mut st = ctx.read()?;
     match cli.action {
@@ -134,10 +180,58 @@ fn run() -> Result<()> {
                 !upgrade || st.profile.is_some(),
                 "Run cortexgate setup first"
             );
-            install(&ctx, &mut st, s, upgrade)
+            let enable = s.enable_permit;
+            if s.scope.is_some()
+                || (!upgrade
+                    && enable
+                    && s.profile.is_none()
+                    && s.url.is_none()
+                    && s.tag.is_none()
+                    && providers::csx(&ctx).is_ok())
+            {
+                ensure!(
+                    s.profile.is_none()
+                        && s.url.is_none()
+                        && s.tag.is_none()
+                        && s.team_url.is_none()
+                        && s.postgres_file.is_none()
+                        && s.device.is_none()
+                        && s.sas.is_none()
+                        && s.identity.is_none(),
+                    "Run the installation and setup providers separately"
+                );
+                return providers::setup(&ctx, &mut st, enable);
+            }
+            let mut s = s;
+            s.profile = Some(Profile::select(
+                s.profile.or(st.profile),
+                s.non_interactive,
+            )?);
+            let mut configure = enable;
+            if !configure
+                && !s.non_interactive
+                && !upgrade
+                && s.team_url.is_none()
+                && s.profile != Some(Profile::Team)
+                && io::stdin().is_terminal()
+            {
+                eprint!("Back up and merge Codex and AGY settings after installation? [y/N] ");
+                let mut answer = String::new();
+                io::stdin().read_line(&mut answer)?;
+                configure = matches!(answer.trim(), "y" | "Y" | "yes");
+            }
+            install(&ctx, &mut st, s, upgrade)?;
+            if configure {
+                providers::setup(&ctx, &mut st, enable).context(
+                    "Installation succeeded. Resolve provider settings and retry setup providers",
+                )?
+            } else {
+                println!("Next run cortexgate setup providers");
+            }
+            Ok(())
         }
         Action::Backup => {
-            ensure!(st.profile.is_some(), "Nothing installed");
+            ensure!(!st.files.is_empty(), "Nothing installed");
             println!(
                 "Snapshot {}",
                 ctx.snapshot(st.files.keys())?
@@ -156,13 +250,22 @@ fn run() -> Result<()> {
             }
             Ok(())
         }
-        Action::Doctor { report } => doctor(&ctx, &st, report),
+        Action::Doctor {
+            report,
+            verify_plugins,
+        } => {
+            if verify_plugins {
+                calibration::plugins(&ctx)?
+            }
+            doctor(&ctx, &st, report)
+        }
+        Action::Calibrate { .. } => unreachable!(),
         Action::Demo => demo(&ctx),
         Action::Service { .. } => unreachable!(),
     }
 }
 fn doctor(ctx: &Home, st: &State, report: bool) -> Result<()> {
-    let mut ok = st.profile.is_some();
+    let mut ok = st.profile.is_some() || (!st.files.is_empty() && providers::csx(ctx).is_ok());
     let mut checks = BTreeMap::new();
     for (p, f) in &st.files {
         let valid = ctx.matches(p, f)?;
@@ -170,6 +273,9 @@ fn doctor(ctx: &Home, st: &State, report: bool) -> Result<()> {
         if f.kind == "bin" {
             checks.insert(p.file_name().unwrap().to_string_lossy(), valid);
         }
+    }
+    if st.files.values().any(|entry| entry.kind == "permit") {
+        ok &= providers::permit(ctx, &["verify"]).is_ok();
     }
     if st.profile == Some(Profile::Full) {
         ok &= platform::ready();

@@ -242,6 +242,8 @@ impl Home {
     where
         F: FnOnce(&mut State, &Path, &[PathBuf]) -> Result<()>,
     {
+        // Restoring an automatic backup must retain unrelated managed files too.
+        paths.extend(st.files.keys().cloned());
         paths.retain(|p| p != &self.base.join("state.json"));
         paths.sort();
         paths.dedup();

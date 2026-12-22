@@ -124,7 +124,7 @@ fn path_config(ctx: &Home, files: &mut WriteSet) -> Result<()> {
     Ok(())
 }
 pub fn install(ctx: &Home, st: &mut State, s: Setup, upgrade: bool) -> Result<()> {
-    let profile = Profile::select(s.profile.or(st.profile), s.non_interactive)?;
+    let profile = s.profile.context("Choose an installation profile")?;
     ensure!(
         st.profile.is_none_or(|p| p == profile),
         "Back up and uninstall before changing install profile"

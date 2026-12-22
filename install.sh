@@ -2,6 +2,7 @@
 # Bootstrap only the manager. It independently verifies the complete release.
 set -eu
 umask 077
+caller_path=${PATH:-/usr/bin:/bin}
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export PATH
 base=${CORTEXGATE_RELEASE_URL:-https://github.com/SynthGates/cortexgate/releases/download}
@@ -32,4 +33,4 @@ get cortexgate 134217728
 if command -v sha256sum >/dev/null; then actual=$(sha256sum <"$dir/cortexgate");else actual=$(shasum -a 256 <"$dir/cortexgate");fi
 [ "${actual%% *}" = "$hash" ] || { echo 'Invalid CortexGate checksum' >&2; exit 1; }
 chmod 700 "$dir/cortexgate"
-"$dir/cortexgate" setup --url "$base" --tag "$tag" "$@"
+PATH="$caller_path" "$dir/cortexgate" setup --url "$base" --tag "$tag" "$@"
