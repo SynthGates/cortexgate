@@ -60,7 +60,7 @@ def smoke(tmp, args):
     def run(*cmd, **kw):
         return call(gate, *cmd, env=env, cwd=home, **kw)
 
-    def release(tag, overrides=None):
+    def release(tag, overrides=None, extra_name=None):
         folder = web / tag
         folder.mkdir()
         hashes = [f"cortexgate-release-v1 {tag} {TARGET}"]
@@ -97,6 +97,8 @@ def smoke(tmp, args):
             else:
                 dest.write_text("#!/bin/sh\necho fixture-" + tag + "\n")
             hashes.append(hashlib.sha256(dest.read_bytes()).hexdigest() + "  " + name)
+        if extra_name is not None:
+            hashes.append("0" * 64 + "  " + extra_name)
         asset("SHA256SUMS").write_text("\n".join(hashes) + "\n")
         call(
             "ssh-keygen",
@@ -154,6 +156,28 @@ def smoke(tmp, args):
         run("upgrade", "--tag", tag, ok=False)
         assert exe.read_bytes() == original and "v1" in run("status")
 
+    release("v8", extra_name="..")
+    failure("v8")
+    release("v9", extra_name="../unexpected")
+    failure("v9")
+    # A symlink in a late destination must abort before any earlier swap.
+    binaries = list(exe.parent.iterdir())
+    before = {p: (p.stat().st_ino, p.read_bytes()) for p in binaries}
+    victim = exe.parent / "nx"
+    saved = tmp / "saved-nx"
+    victim.rename(saved)
+    try:
+        victim.symlink_to(saved)
+        release("v10", {"csx": "echo changed"})
+        run("upgrade", "--tag", "v10", ok=False)
+        assert victim.is_symlink()
+        run("status", ok=False)
+    finally:
+        victim.unlink()
+        saved.rename(victim)
+    assert "v1" in run("status")
+    assert all((p.stat().st_ino, p.read_bytes()) == old for p, old in before.items())
+    print("PASS signed invalid asset names and pre-swap symlink refusal")
     release("v2")("SHA256SUMS").write_text("corrupted")
     failure("v2")
     release("v3")("csx").write_text("corrupted")

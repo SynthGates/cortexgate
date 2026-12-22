@@ -64,6 +64,9 @@ fn verify(dir: &Path, tag: &str, target: &str) -> Result<BTreeMap<String, String
     .context("Install OpenSSH with ssh-keygen -Y support")?;
     ensure!(result.success(), "Ed25519 release signature rejected");
     let text = fs::read_to_string(manifest)?;
+    parse_manifest(&text, tag, target)
+}
+fn parse_manifest(text: &str, tag: &str, target: &str) -> Result<BTreeMap<String, String>> {
     let mut lines = text.lines();
     ensure!(
         lines.next() == Some(format!("cortexgate-release-v1 {tag} {target}").as_str()),
@@ -74,7 +77,12 @@ fn verify(dir: &Path, tag: &str, target: &str) -> Result<BTreeMap<String, String
         let (hash, name) = line.split_once("  ").context("Invalid checksum record")?;
         ensure!(
             hash.len() == 64
-                && hash.bytes().all(|c| c.is_ascii_hexdigit())
+                && hash
+                    .bytes()
+                    .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+                && !name.is_empty()
+                && !name.starts_with('.')
+                && !name.ends_with('.')
                 && name
                     .bytes()
                     .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
@@ -265,4 +273,19 @@ fn origin_boundaries() {
         assert!(!valid_origin(u));
     }
     assert!(valid_origin("http://127.0.0.1:8080"));
+}
+
+#[test]
+fn manifest_requires_unique_flat_asset_names() {
+    let header = "cortexgate-release-v1 v1 macos-aarch64";
+    let hash = "a".repeat(64);
+    let parse = |rows: &str| parse_manifest(&format!("{header}\n{rows}"), "v1", "macos-aarch64");
+    for name in [
+        "", ".", "..", "../csx", "dir/csx", r"..\csx", "/csx", "csx.", "x:csx", "a b", "a%2fb",
+    ] {
+        assert!(parse(&format!("{hash}  {name}")).is_err(), "{name}");
+    }
+    let row = format!("{hash}  cortexgate.exe");
+    assert!(parse(&row).is_ok());
+    assert!(parse(&format!("{row}\n{row}")).is_err());
 }
