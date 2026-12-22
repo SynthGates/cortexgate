@@ -4,7 +4,7 @@ SynthGates' flagship distribution packages the [Cortex Works open-source core](h
 
 ## Build and test
 
-Use Rust 2024, OpenSSH with SSHSIG, Git and curl. Run `cargo build --locked` and `python3 tests/smoke.py` from this checkout. The smoke server listens only on loopback. It signs its own fixtures with a disposable key and builds a separate client. Add `--real /absolute/path/to/cortex-cli/target/release` to exercise the real demo. The opt-in `--full /absolute/path/to/private-postgres-url-file` test starts actual services on a dedicated macOS test host with the fleet and model weights installed. Use a fresh disposable PostgreSQL database with pgvector. Never supply production credentials.
+Use Rust 2024, OpenSSH with SSHSIG, Git and curl. Run `cargo build --locked` and `python3 tests/smoke.py` from this checkout. The smoke server listens only on loopback. It signs its own fixtures with a disposable key and builds a separate client. Add `--real /absolute/path/to/cortex-cli/target/release` to exercise the real demo. On macOS this also runs real nx login against a disposable loopback scope server through a test-only URL adapter, pairs two isolated Keychain identities with csx and tests import and rollback. The opt-in `--full /absolute/path/to/private-postgres-url-file` test starts actual services on a dedicated macOS test host with the fleet and model weights installed. Use a fresh disposable PostgreSQL database with pgvector. Never supply production credentials.
 
 ## Install and maintain
 

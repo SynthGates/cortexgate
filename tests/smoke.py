@@ -214,6 +214,9 @@ echo fixture-session >"$HOME/.config/cortex/nexus.json"''',
     run("uninstall", "--restore-providers")
     assert login.read_text() == "user-config"
     print("PASS team login and SAS adapters, failed pairing rollback and restore")
+    if args.real and platform.system() == "Darwin":
+        from team import exercise
+        exercise(tmp, home, args.real.resolve(), release, run, flags, env)
     server.shutdown()
 
 
