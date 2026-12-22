@@ -1,14 +1,23 @@
 # CortexGate
 
-CortexGate is the flagship distribution from SynthGates. It brings the [cortex-works](https://github.com/cortex-works) open-source core together in one place for developers and teams.
+SynthGates' flagship distribution packages the [Cortex Works open-source core](https://github.com/cortex-works) with a unified installer, public documentation, reproducible benchmarks and a reference app. This repository is private during development. The first public launch is planned for v8.0.0.
 
-This private repository is the starting point for the v8.0.0 public launch. The installer and example app are in development. No installation command is published yet.
+## Build and test
 
-| Directory | Planned contents |
-| --- | --- |
-| installers/unix and installers/windows | Unified installer for CLI Core, Full Local and Team Client |
-| docs | Public setup guides, upgrade instructions and API references |
-| benchmarks | Reproducible performance and privacy checks |
-| reference-app | A starter project that demonstrates a complete development workflow |
+Use Rust 2024, OpenSSH with SSHSIG, Git and curl. Run `cargo build --locked` and `python3 tests/smoke.py` from this checkout. The smoke server listens only on loopback. It signs its own fixtures with a disposable key and builds a separate client. Add `--real /absolute/path/to/cortex-cli/target/release` to exercise the real demo. The opt-in `--full /absolute/path/to/private-postgres-url-file` test starts actual services on a dedicated macOS test host with the fleet and model weights installed. Use a fresh disposable PostgreSQL database with pgvector. Never supply production credentials.
 
-See [SECURITY.md](SECURITY.md) for private reporting instructions. This distribution is licensed under [Apache 2.0](LICENSE). Components retain their own licenses and notices.
+## Install and maintain
+
+Wave 46 is a build preview. Signed distribution assets are scheduled for Wave 47. Run the bootstrap from a trusted checkout with `sh install.sh --profile cli` or PowerShell 7 using `./install.ps1 --profile cli`. Both bootstrap scripts verify the manager, which independently verifies the full distribution. To use a private mirror, set CORTEXGATE_RELEASE_URL and CORTEXGATE_TAG. Only HTTPS and numeric loopback fixture origins are accepted. Do not put secrets in URLs.
+
+- `cortexgate setup --profile cli --non-interactive` installs csx, nx, cortex-config and latticed without Docker.
+- `cortexgate setup --profile full` adds the local SSR server, Atlas, microd and broker binaries. Docker Compose provisions pgvector. Alternatively pass `--postgres-file PATH` with a private URL file. This runs migrations and initializes an owner only on an empty database. Existing principals are preserved. The generated owner token stays in the private gate directory. Keep that directory and all backups private. Broker activation requires an independent issuer and trusted configuration. The UI is at http://127.0.0.1:18090. Full service registration supports macOS launchd and Linux systemd user sessions.
+- `cortexgate setup --profile team --team-url https://nexus.example.org --device PATH --sas CODE` reads the login token from private stdin and pairs the verified public device in the current project. Run in the authorized owner's initialized vault. Confirm the SAS out of band. Device membership persists until revoked by its owner.
+- `cortexgate upgrade --tag VERSION` stages all artifacts before swapping. A unique valid macOS code signing identity is selected automatically. Use `--identity FINGERPRINT` for multiple certificates. With no identity the original signatures remain intact. The installer never modifies trust settings.
+- `cortexgate backup` prints a snapshot ID. Use `cortexgate restore ID` to restore managed files. Database records and shared model caches are outside file snapshots.
+- `cortexgate status --network` lists managed destinations. `cortexgate doctor --report` writes a diagnostic summary under ~/.config/cortex/gate with no config contents. `cortexgate demo` runs a verified two-call edit inside a disposable project.
+- `cortexgate uninstall --restore-providers` restores managed originals. Review subsequent manual edits before uninstalling. Private backups, database volumes and shared model weights are retained to avoid data loss.
+
+## Release contract
+
+Each asset lives under BASE/TAG with a macos-aarch64, macos-x86_64, linux-x86_64 or windows-x86_64 prefix followed by a hyphen. Prefix the manifest SHA256SUMS, detached SHA256SUMS.sig and each binary. The first line of the manifest is `cortexgate-release-v1 TAG TARGET`. Remaining lines use lowercase SHA-256 hex, two spaces and the unprefixed binary name including any .exe suffix. Sign the exact bytes with the pinned Ed25519 release key using OpenSSH namespace cortexgate-release-v1. Keep the signer file and embedded bootstrap pins synchronized. A release key change requires redistribution of a trusted installer.
