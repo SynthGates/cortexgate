@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.log
+.lattice/
+target/
+dist/
+__pycache__/
