@@ -7,6 +7,18 @@ const SERVICES: [(&str, u16); 3] = [
     ("nexus-server", 18090),
 ];
 
+const SIGN_HELP: &str = "No valid local Code Signing identity. Local signing unavailable. Open with: open -a 'Keychain Access' · Certificate Assistant > Create a Certificate > Code Signing. Review trust manually, then run security find-identity -v -p codesigning.";
+pub fn signing_status() {
+    if cfg!(target_os = "macos") {
+        match identity(None) {
+            Ok(Some(_)) => println!(
+                "Local Codesign identity available. This does not certify installed binaries."
+            ),
+            Ok(None) => (),
+            Err(e) => eprintln!("Local Codesign check: {e}"),
+        }
+    }
+}
 pub fn identity(requested: Option<&String>) -> Result<Option<String>> {
     if !cfg!(target_os = "macos") {
         ensure!(requested.is_none(), "Codesign requires macOS");
@@ -30,14 +42,13 @@ pub fn identity(requested: Option<&String>) -> Result<Option<String>> {
             ids.contains(id),
             "Signing identity unavailable. Unlock Keychain or select a valid certificate"
         );
+        println!("Using selected Code Signing identity");
         return Ok(Some(id.clone()));
     }
     match ids.as_slice() {
         [id] => Ok(Some(id.clone())),
         [] => {
-            eprintln!(
-                "No stable signing identity. Preserving upstream signatures. To enable local signing, create a Code Signing identity in Keychain Access."
-            );
+            eprintln!("{SIGN_HELP}");
             Ok(None)
         }
         _ => {

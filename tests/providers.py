@@ -66,8 +66,15 @@ esac
     after = snapshot()
     assert "unchanged" in run("setup", "providers")
     assert snapshot() == after
-    assert "manual step" in run("doctor", "--verify-plugins", ok=False)
+    checked = run("doctor", "--verify-plugins")
+    assert checked.count("Cortex CLI hooks configured") == 2
+    assert "IDE extension not detected" in checked
+    hooks = home / ".gemini/config/hooks.json"
+    saved = hooks.read_bytes()
+    hooks.write_bytes(saved.replace(b"csx hook pre-tool", b"echo csx hook pre-tool"))
+    assert "missing or incomplete" in run("doctor", "--verify-plugins", ok=False)
     run("calibrate", ok=False)
+    hooks.write_bytes(saved)
     for name in ("openai.chatgpt", "google.geminicodeassist"):
         p = home / ".vscode/extensions" / name / "package.json"
         p.parent.mkdir(parents=True)

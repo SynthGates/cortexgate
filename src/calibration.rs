@@ -44,6 +44,53 @@ fn plugin(ctx: &Home, name: &str) -> bool {
             })
     })
 }
+fn hooks(ctx: &Home, name: &str) -> bool {
+    let (file, key, events) = if name == "codex" {
+        (
+            ".codex/hooks.json",
+            "hooks",
+            [("SessionStart", "start"), ("Stop", "stop")],
+        )
+    } else {
+        (
+            ".gemini/config/hooks.json",
+            "cortex-source",
+            [("PreToolUse", "pre-tool"), ("PostToolUse", "post-tool")],
+        )
+    };
+    let p = ctx.home.join(file);
+    if ctx.check(&p).is_err()
+        || !p
+            .metadata()
+            .is_ok_and(|m| m.is_file() && m.len() <= 2_000_000)
+    {
+        return false;
+    }
+    let Some(doc) = fs::read(p)
+        .ok()
+        .and_then(|raw| serde_json::from_slice::<serde_json::Value>(&raw).ok())
+    else {
+        return false;
+    };
+    if doc["disabled"] == true || doc[key]["disabled"] == true || installed("csx").is_none() {
+        return false;
+    }
+    events.iter().all(|(event, stage)| {
+        let expected = format!("csx hook {stage} --provider {name}");
+        doc[key][event].as_array().is_some_and(|groups| {
+            groups.iter().any(|group| {
+                group["disabled"] != true
+                    && group["hooks"].as_array().is_some_and(|list| {
+                        list.iter().any(|entry| {
+                            entry["disabled"] != true
+                                && entry["type"] == "command"
+                                && entry["command"].as_str() == Some(expected.as_str())
+                        })
+                    })
+            })
+        })
+    })
+}
 pub fn plugins(ctx: &Home) -> Result<()> {
     let mut found = false;
     let mut ok = true;
@@ -61,17 +108,24 @@ pub fn plugins(ctx: &Home) -> Result<()> {
             continue;
         }
         found = true;
-        if plugin(ctx, n) {
+        let configured = hooks(ctx, n);
+        let extension = plugin(ctx, n);
+        ok &= configured || extension;
+        if configured {
+            println!("{n} Cortex CLI hooks configured")
+        } else {
+            println!("{n} CLI hooks missing or incomplete. Run cortexgate setup providers")
+        }
+        if extension {
             println!("{n} IDE extension manifest found")
         } else {
-            ok = false;
-            println!("{n} manual step · {how}")
+            println!("{n} IDE extension not detected. Optional IDE manual step · {how}")
         }
     }
     ensure!(found, "Install Codex or AGY on PATH first");
     ensure!(
         ok,
-        "Reload your IDE and retry cortexgate doctor --verify-plugins"
+        "Configure CLI hooks or install the IDE extension, then retry cortexgate doctor --verify-plugins"
     );
     Ok(())
 }
@@ -115,6 +169,7 @@ fn runtime<'a>(stage: &'a Stage, n: &str) -> &'a serde_json::Value {
     &stage.audit["diff"]["after"]["provider_runtime"][n]
 }
 pub fn report(ctx: &Home, stage: &Stage) {
+    platform::signing_status();
     let warm = Path::new(".lattice/block_index.bin")
         .metadata()
         .is_ok_and(|m| m.is_file() && m.len() > 0);

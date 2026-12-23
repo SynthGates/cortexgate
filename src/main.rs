@@ -127,6 +127,9 @@ fn run() -> Result<()> {
         return platform::service(&ctx, component);
     }
 
+    if matches!(cli.action, Action::Doctor { .. }) {
+        platform::signing_status()
+    }
     let upgrade = matches!(cli.action, Action::Upgrade(_));
     if let Action::Setup(s) | Action::Upgrade(s) = &cli.action {
         ensure!(

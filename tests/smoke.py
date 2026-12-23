@@ -23,6 +23,58 @@ def call(*cmd, ok=True, data="", **kwargs):
     return r.stdout
 
 
+def clean_install(tmp, shell, env):
+    home = tmp / "fresh user"
+    home.mkdir()
+    tools = tmp / "passive"
+    tools.mkdir()
+    for name in ("agy", "codex"):
+        probe = tools / name
+        probe.write_text("""#!/bin/sh
+case "$*" in
+--version) echo 1.2.3 ;;
+--help|"exec --help") echo help ;;
+"login status"|"login --status") echo private_probe_canary ;;
+*) exit 9 ;;
+esac
+""")
+        probe.chmod(0o700)
+    env = dict(env, HOME=str(home), USERPROFILE=str(home),
+               PATH=f"{home}/.local/bin:{tools}:/usr/bin:/bin")
+    call("sh", shell, "--non-interactive", cwd=home, env=env)
+    gate = home / ".local/bin/cortexgate"
+
+    def run(*args):
+        return call(gate, *args, cwd=home, env=env)
+
+    assert "Already verified" in run("setup", "--non-interactive")
+    old = home / ".codex/AGENTS.md"
+    old.parent.mkdir(exist_ok=True)
+    original = b"fixture.user@example.invalid private_config_canary\r\n"
+    old.write_bytes(original)
+    assert "private_probe_canary" not in run("setup", "providers")
+    assert run("doctor", "--verify-plugins").count("Cortex CLI hooks configured") == 2
+
+    def snapshot():
+        return {p: hashlib.sha256(p.read_bytes()).digest()
+                for p in home.rglob("*") if p.is_file()}
+
+    before = snapshot()
+    assert "Draft Calibration Diff" in run("calibrate")
+    assert snapshot() == before
+    run("demo")
+    out = run("doctor", "--report")
+    report = (home / ".config/cortex/gate/diagnostics.json").read_text()
+    assert json.loads(report)["ready"]
+    for marker in ("private_probe_canary", "private_config_canary",
+                   "fixture.user@example.invalid", str(home)):
+        assert marker not in report + out
+    run("uninstall", "--restore-providers")
+    assert old.read_bytes() == original and not gate.exists()
+    assert not (home / ".gemini/config/hooks.json").exists()
+    print("PASS clean install, plugins, draft-only, demo, redaction and byte restoration")
+
+
 def smoke(tmp, args):
     base = tmp / "build"
     base.mkdir()
@@ -198,6 +250,8 @@ def smoke(tmp, args):
     print(
         "PASS cli, signed shell bootstrap, dry run, rerun, signature, checksum, rollback, upgrade, backup, restore, doctor, uninstall"
     )
+    if args.real:
+        clean_install(tmp, shell, env)
     release(
         "v6",
         {

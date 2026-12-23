@@ -8,7 +8,7 @@ Use Rust 2024, OpenSSH with SSHSIG, Git and curl. Run `cargo build --locked` and
 
 ## Install and maintain
 
-Wave 46 is a build preview. Signed distribution assets are scheduled for Wave 47. Run the bootstrap from a trusted checkout with `sh install.sh --profile cli` or PowerShell 7 using `./install.ps1 --profile cli`. Both bootstrap scripts verify the manager, which independently verifies the full distribution. To use a private mirror, set CORTEXGATE_RELEASE_URL and CORTEXGATE_TAG. Only HTTPS and numeric loopback fixture origins are accepted. Do not put secrets in URLs.
+Run the bootstrap from a trusted checkout with `sh install.sh --profile cli` or PowerShell 7 using `./install.ps1 --profile cli`. Both bootstrap scripts verify the manager, which independently verifies the full distribution. To use a private mirror, set CORTEXGATE_RELEASE_URL and CORTEXGATE_TAG. Only HTTPS and numeric loopback fixture origins are accepted. Do not put secrets in URLs.
 
 - `cortexgate setup --profile cli --non-interactive` installs csx, nx, cortex-config and latticed without Docker.
 - `cortexgate setup --profile full` adds the local SSR server, Atlas, microd and broker binaries. Docker Compose provisions pgvector. Alternatively pass `--postgres-file PATH` with a private URL file. This runs migrations and initializes an owner only on an empty database. Existing principals are preserved. The generated owner token stays in the private gate directory. Keep that directory and all backups private. Broker activation requires an independent issuer and trusted configuration. The UI is at http://127.0.0.1:18090. Full service registration supports macOS launchd and Linux systemd user sessions.
@@ -21,7 +21,7 @@ Wave 46 is a build preview. Signed distribution assets are scheduled for Wave 47
 ## Provider setup and calibration
 
 1. Run `cortexgate setup providers --dry-run` to preview or `cortexgate setup providers --non-interactive` to merge settings. The interactive installer also offers this step. Codex and AGY use separate temporary config sync workspaces. Existing hooks, notes and TOML keys take precedence. The tool backs up changes under `~/.config/cortex/backups` and leaves custom skills and rules in place. Claude receives a detection notice only.
-2. Run `cortexgate doctor --verify-plugins` and follow any manual steps. This checks local extension manifests for installed providers. Confirm activation in your editor separately.
+2. Run `cortexgate doctor --verify-plugins` and follow any manual steps. This checks the exact start/stop or pre/post Cortex CLI hook pair on PATH, or the provider’s local IDE extension manifest. Missing IDE integrations are reported separately. Confirm activation in your editor separately.
 3. Run `cortexgate calibrate` in the project. It uses a temporary home for the configuration audit and prints a proposed runtime and disabled secret template. The graph indicator checks for a nonempty local index. Review project-specific settings with the owner. The optional `--copy` copies only the static prompt. No model runs or policy writes occur during calibration.
 4. For optional OS preflight, run `cortexgate setup --enable-permit`. By default this feature is off. The CLI checks the OS authorization backend and exact read-only templates. All actual OS authorization stays with the owner. The CLI handles no OS passwords and grants no privileges. CI, delegate and deny contexts are rejected.
 5. Use `python3 tests/providers.py target/debug/cortexgate /absolute/path/to/csx` to run disposable setup and rollback checks.
