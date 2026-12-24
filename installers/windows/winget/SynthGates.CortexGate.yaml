@@ -1,0 +1,16 @@
+PackageIdentifier: SynthGates.CortexGate
+PackageVersion: 8.0.0
+PackageLocale: en-US
+Publisher: SynthGates
+PackageName: CortexGate
+License: Apache-2.0
+ShortDescription: Verify and install Cortex tools
+InstallerType: portable
+Commands:
+  - cortexgate
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/SynthGates/CortexGate/releases/download/v8.0.0/windows-x86_64-cortexgate.exe
+    InstallerSha256: F061727BE12430F2F3A89CDECF3B269C7C3D394E10C3F0C5FB1F013C1615AA2B
+ManifestType: singleton
+ManifestVersion: 1.6.0

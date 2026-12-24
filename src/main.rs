@@ -11,6 +11,7 @@ use std::{
 };
 mod calibration;
 mod platform;
+mod plugin;
 mod providers;
 mod release;
 mod state;
@@ -27,6 +28,10 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    Plugin {
+        #[command(subcommand)]
+        operation: plugin::Operation,
+    },
     /// Install a signed distribution
     Setup(Setup),
     /// Replace an existing installation after checking every artifact
@@ -178,6 +183,7 @@ fn run() -> Result<()> {
     let _lock = ctx.lock()?;
     let mut st = ctx.read()?;
     match cli.action {
+        Action::Plugin { operation } => plugin::run(&ctx, operation),
         Action::Setup(s) | Action::Upgrade(s) => {
             ensure!(
                 !upgrade || st.profile.is_some(),
@@ -277,13 +283,64 @@ fn doctor(ctx: &Home, st: &State, report: bool) -> Result<()> {
             checks.insert(p.file_name().unwrap().to_string_lossy(), valid);
         }
     }
-    if st.files.values().any(|entry| entry.kind == "permit") {
-        ok &= providers::permit(ctx, &["verify"]).is_ok();
-    }
+    let permit = if st.files.values().any(|entry| entry.kind == "permit") {
+        let verified = providers::permit(ctx, &["verify"]).is_ok();
+        ok &= verified;
+        if verified {
+            "OWNER_CONFIRMATION"
+        } else {
+            "BLOCKED"
+        }
+    } else {
+        "UNMANAGED"
+    };
+    // Keep stdout machine-readable for installer and diagnostics clients.
     if st.profile == Some(Profile::Full) {
         ok &= platform::ready();
     }
-    let summary = serde_json::json!({"ready":ok,"profile":st.profile,"binaries":checks,"os":std::env::consts::OS,"architecture":std::env::consts::ARCH});
+    let pins = ctx.base.join("local.sha256");
+    let local = cfg!(target_os = "macos") && st.profile.is_none() && pins.try_exists()?;
+    if local {
+        ctx.check(&pins)?;
+        let expected = parse_manifest(
+            &fs::read_to_string(pins)?,
+            concat!("v", env!("CARGO_PKG_VERSION")),
+            &release::target(),
+        )?;
+        let names = [
+            "csx",
+            "nx",
+            "cortexgate",
+            "cortex-nexus",
+            "atlasd",
+            "latticed",
+            "cortex-microd",
+            "cortex-secret-brokerd",
+            "cortex-config",
+            "cortex-source-host",
+        ];
+        ensure!(expected.len() == names.len(), "Incomplete local inventory");
+        if st.files.is_empty() {
+            ok = true;
+        }
+        for name in names {
+            let mut path = ctx.tool(name);
+            if name == "cortex-nexus" && path.is_symlink() {
+                ensure!(
+                    fs::read_link(&path)? == Path::new("nexus-server"),
+                    "Unexpected Nexus alias"
+                );
+                path = ctx.tool("nexus-server");
+            }
+            ctx.check(&path)?;
+            let valid = path.is_file()
+                && expected.get(name) == Some(&digest(&path)?)
+                && platform::signed(&path);
+            checks.insert(name.into(), valid);
+            ok &= valid;
+        }
+    }
+    let summary = serde_json::json!({"ready":ok,"permit":permit,"local_pins":local,"profile":st.profile,"binaries":checks,"os":std::env::consts::OS,"architecture":std::env::consts::ARCH});
     if report {
         atomic(
             &ctx.base.join("diagnostics.json"),

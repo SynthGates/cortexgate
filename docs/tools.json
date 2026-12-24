@@ -1,0 +1,2588 @@
+[
+  {
+    "name": "nexus_brain_publish",
+    "description": "Publish, roll back or archive by draft revision.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "publish",
+                "rollback",
+                "archive",
+                "restore"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "brain_key": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "project": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "target_revision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "brain_key",
+        "expected_revision"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_brain_upsert",
+    "description": "Create or update a Brain draft with optimistic expected_revision.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "brain_key": {
+          "type": "string"
+        },
+        "definition": {
+          "additionalProperties": true,
+          "description": "Structured Brain definition.",
+          "properties": {},
+          "type": "object"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "return_full": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project",
+        "brain_key",
+        "expected_revision",
+        "definition"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_brains",
+    "description": "List Brains or read revision history.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "brain_key": {
+          "type": "string"
+        },
+        "include_archived": {
+          "type": "boolean"
+        },
+        "include_draft": {
+          "type": "boolean"
+        },
+        "include_revisions": {
+          "type": "boolean"
+        },
+        "inherit": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "project": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_capture",
+    "description": "Durable idempotent history message capture into the canonical archive.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "external_conversation_id": {
+          "type": "string"
+        },
+        "external_message_id": {
+          "type": "string"
+        },
+        "is_transfer_packet": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "external_conversation_id",
+        "provider",
+        "external_message_id",
+        "role",
+        "content"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_claim_next",
+    "description": "Atomically claim the next ready issue in an authorized project.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "fence": {
+          "maxLength": 100,
+          "minLength": 12,
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "scope_paths": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ttl_seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "request_id",
+        "fence"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_config",
+    "description": "Config Hub. Review published config, draft audits, preview target files or approve a revision. Personal scope is passive only.",
+    "inputSchema": {
+      "$defs": {
+        "ConfigOp": {
+          "enum": [
+            "list",
+            "get",
+            "upsert",
+            "lint",
+            "preview_compile",
+            "publish",
+            "rollback",
+            "drift_status",
+            "audit_checklist",
+            "apply_audit",
+            "profiles"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "content": true,
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "expires_at": {
+          "type": "integer"
+        },
+        "op": {
+          "$ref": "#/$defs/ConfigOp"
+        },
+        "project": {
+          "type": "string"
+        },
+        "provider_versions": true,
+        "revision": {
+          "type": "integer"
+        },
+        "role": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "set_id": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "signer_id": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "verified_at": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "op"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_continuity_switch",
+    "description": "Switch continuity with verified capture receipt.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "capture_verified": {
+          "type": "boolean"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "logical_key": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "receipt_event_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "to_provider": {
+          "type": "string"
+        },
+        "to_segment_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "logical_key",
+        "to_provider",
+        "to_segment_id",
+        "capture_verified"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_create_issue",
+    "description": "Create an issue idempotently by request_id.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "acceptance_criteria": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "milestone_id": {
+          "type": "integer"
+        },
+        "priority": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "relations": {
+          "default": null,
+          "items": {
+            "properties": {
+              "rel_type": {
+                "enum": [
+                  "blocks",
+                  "depends_on",
+                  "parent",
+                  "related",
+                  "release"
+                ],
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "target",
+              "rel_type"
+            ],
+            "type": "object"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "return_full": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "request_id",
+        "title"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_docs",
+    "description": "List tools or describe one or up to 10 tools.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_history",
+    "description": "Read conversations, turn ranges or capture status.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "conversation_id": {
+          "type": "integer"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "expected_sha256": {
+          "type": "string"
+        },
+        "expected_source_revision": {
+          "type": "integer"
+        },
+        "include_transfer_packets": {
+          "type": "boolean"
+        },
+        "length": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "conversations",
+                "turns"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "offset": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "project": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "record_id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_history_edit",
+    "description": "Edit archived turns or erase with tombstones.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "project": {
+          "type": "string"
+        },
+        "record_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "action"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_import_linear",
+    "description": "Preview, diff or apply a prepared Linear snapshot.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "snapshot": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        }
+      },
+      "required": [
+        "project",
+        "action",
+        "snapshot"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_issue",
+    "description": "Read issue fields by revision and range, comments or compact summary.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "comment_limit": {
+          "type": "integer"
+        },
+        "comment_offset": {
+          "type": "integer"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "field": {
+          "type": "string"
+        },
+        "include_attachments": {
+          "type": "boolean"
+        },
+        "include_comments": {
+          "type": "boolean"
+        },
+        "include_relations": {
+          "type": "boolean"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "length": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "offset": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "project": {
+          "type": "string"
+        },
+        "projection": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "issue"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_issue_action",
+    "description": "Apply an issue workflow action.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "claim",
+                "comment",
+                "add_relation",
+                "remove_relation",
+                "approve",
+                "request_changes",
+                "renew",
+                "deliver",
+                "handoff",
+                "complete",
+                "cancel",
+                "release",
+                "archive",
+                "restore"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "code_refs": {
+          "additionalProperties": false,
+          "description": "Pointers supplied by the client. Nexus never fetches or indexes a checkout.",
+          "properties": {
+            "block_hashes": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "properties": {},
+              "type": "object"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "commit_sha": {
+              "type": "string"
+            },
+            "pr_url": {
+              "type": "string"
+            },
+            "touched_paths": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "watched_paths": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "expected_expiry_unix": {
+          "type": "integer"
+        },
+        "fence": {
+          "maxLength": 100,
+          "minLength": 12,
+          "type": "string"
+        },
+        "handoff_type": {
+          "description": "Typed handoff envelope: \"work_order\", \"proof_packet\", or \"clarification_card\".",
+          "type": "string"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "next_owner_id": {
+          "type": "integer"
+        },
+        "options": {
+          "description": "Concrete options (2-3) when handoff_type == \"clarification_card\".",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "project": {
+          "type": "string"
+        },
+        "rel_type": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "reviewer_id": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "scope_paths": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "target": {
+          "type": "string"
+        },
+        "ttl_seconds": {
+          "type": "integer"
+        },
+        "usage": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        }
+      },
+      "required": [
+        "project",
+        "issue",
+        "action",
+        "request_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_issues",
+    "description": "List issues or ready work (mode=inbox).",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "assignee_id": {
+          "type": "integer"
+        },
+        "external_work_hold": {
+          "type": "boolean"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "include_archived": {
+          "type": "boolean"
+        },
+        "include_subprojects": {
+          "type": "boolean"
+        },
+        "issue_type": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "milestone_id": {
+          "type": "integer"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "list",
+                "inbox"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "order": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "enum": [
+                "urgent",
+                "high",
+                "medium",
+                "low",
+                "none"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "project": {
+          "type": "string"
+        },
+        "projection": {
+          "type": "string"
+        },
+        "q": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "new",
+                "in-progress",
+                "review",
+                "done",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "updated_after": {
+          "type": "string"
+        },
+        "updated_before": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_knowledge",
+    "description": "Read Project Hub fields or CAS-upsert content or patch. Archive or rollback.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "read",
+                "upsert",
+                "archive",
+                "rollback"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "content": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "include_archived": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        },
+        "page_key": {
+          "type": "string"
+        },
+        "patch": {
+          "items": {
+            "properties": {
+              "anchor": {
+                "type": "string"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "op": {
+                "enum": [
+                  "replace",
+                  "insert_before",
+                  "insert_after",
+                  "append",
+                  "replace_range"
+                ],
+                "type": "string"
+              },
+              "start": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "op",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "project": {
+          "type": "string"
+        },
+        "projection": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "return_full": {
+          "type": "boolean"
+        },
+        "target_revision": {
+          "type": "integer"
+        },
+        "template_page": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_media",
+    "description": "List evidence or pass id for metadata or format=image.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "before": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "target_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_media_write",
+    "description": "Upload private evidence (upload or prepare_upload + complete_upload), edit or delete. See nexus_docs.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "bytes": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "data_base64": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "purpose": {
+          "description": "evidence, design, reference or result.",
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "target": {
+          "description": "project, roadmap, milestone, issue, workspace, page or brain.",
+          "type": "string"
+        },
+        "target_id": {
+          "type": "integer"
+        },
+        "upload_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "action"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_packet",
+    "description": "Budgeted context, fingerprint and required_reads.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "brain_key": {
+          "type": "string"
+        },
+        "checkpoint": {
+          "type": "string"
+        },
+        "continuation": {
+          "type": "string"
+        },
+        "head_sha": {
+          "type": "string"
+        },
+        "include_brief": {
+          "type": "boolean"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "known_context_sha256": {
+          "type": "string"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "enum": [
+                "minimal",
+                "execute",
+                "review",
+                "resume",
+                "full"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "project": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "since_fingerprint": {
+          "type": "string"
+        },
+        "token_budget": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "workspace": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_projects",
+    "description": "Manage projects; update with expected_updated_at.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "default": null,
+          "enum": [
+            "list",
+            "overview",
+            "create",
+            "update",
+            "archive",
+            "restore"
+          ],
+          "type": "string"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "expected_updated_at": {
+          "type": "string"
+        },
+        "include_descriptions": {
+          "type": "boolean"
+        },
+        "include_subprojects": {
+          "type": "boolean"
+        },
+        "key": {
+          "description": "New project key.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent_project": {
+          "description": "Parent project key when creating a subproject.",
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "project_key": {
+          "description": "Alias for key.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_relay_gate",
+    "description": "Review or close a relay session.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "acceptance_criteria": {
+          "type": "string"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "collect",
+                "promote",
+                "cancel",
+                "close",
+                "pause",
+                "resume"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "max_wait_ms": {
+          "description": "Wait 0–45000 ms; resume same turn.",
+          "type": "integer"
+        },
+        "project": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "session_key": {
+          "type": "string"
+        },
+        "target_type": {
+          "type": "string"
+        },
+        "wait_for_turn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "action"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_relay_send",
+    "description": "Discover, dispatch or poll. Writes need request_id; updates need expected_revision.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "links",
+                "start",
+                "ask",
+                "dispatch",
+                "reply",
+                "status",
+                "poll"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "auto_relay": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Defaults to true only for brainstorm sessions."
+        },
+        "delta": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "initiator_link_key": {
+          "type": "string"
+        },
+        "issue_id": {
+          "type": "integer"
+        },
+        "logical_conversation_id": {
+          "type": "integer"
+        },
+        "max_turns": {
+          "type": "integer"
+        },
+        "max_wait_ms": {
+          "type": "integer"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "prompt_text": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "response_text": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "sender_link_key": {
+          "type": "string"
+        },
+        "session_key": {
+          "type": "string"
+        },
+        "target_link_key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "topic_key": {
+          "type": "string"
+        },
+        "turn_id": {
+          "type": "integer"
+        },
+        "turn_timeout_secs": {
+          "description": "Turn deadline; 0 waits indefinitely.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "action"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_roadmap",
+    "description": "Roadmaps, milestones, PM planning and notifications.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "read",
+                "roadmap",
+                "graph",
+                "blast_radius",
+                "publish",
+                "milestone_create",
+                "milestone_update",
+                "milestone_status",
+                "planning",
+                "plan_save",
+                "handoff_to_issues",
+                "notifications",
+                "notify_seen"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "clear_due_at": {
+          "type": "boolean"
+        },
+        "depth": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "due_at": {
+          "type": "string"
+        },
+        "expected_due_at": {
+          "type": "string"
+        },
+        "expected_title": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "integer"
+        },
+        "include_subprojects": {
+          "type": "boolean"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "milestone_id": {
+          "type": "integer"
+        },
+        "nodes": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {},
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "project": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "view": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_scope",
+    "description": "Inspect identity, permissions and projects.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "include_archived": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_search",
+    "description": "Search work and memory. Follow read_hint for the source.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "domain": {
+          "anyOf": [
+            {
+              "enum": [
+                "all",
+                "work",
+                "memory",
+                "knowledge",
+                "issue",
+                "brain",
+                "workspace",
+                "workspace_page",
+                "topic",
+                "project_hub",
+                "history_message"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "include_transfer_packets": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "project": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "query"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_secret",
+    "description": "Project secret handles and JIT lease requests. No credentials.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "binding": {
+          "type": "string"
+        },
+        "challenge": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "host_id": {
+          "type": "string"
+        },
+        "host_proof": {
+          "type": "string"
+        },
+        "issued_ns": {
+          "type": "integer"
+        },
+        "lease_id": {
+          "type": "integer"
+        },
+        "principal": {
+          "type": "string"
+        },
+        "probe": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "integer"
+        },
+        "wait_seconds": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "action"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_topics",
+    "description": "Read editions or tag_catalog; CAS-update project topics.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "list",
+                "edition",
+                "edition_manifest",
+                "tag_catalog",
+                "tags",
+                "upsert",
+                "archive",
+                "rollback"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "include_archived": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "project": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "tag_key": {
+          "type": "string"
+        },
+        "target_revision": {
+          "type": "integer"
+        },
+        "thread": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "topic_key": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_update_issue",
+    "description": "CAS-fenced issue field update (revision + optional fence, fields, or label change).",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "acceptance_criteria": {
+          "type": "string"
+        },
+        "assignee_id": {
+          "type": "integer"
+        },
+        "clear_assignee": {
+          "type": "boolean"
+        },
+        "clear_milestone": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "fence": {
+          "type": "string"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "label_operation": {
+          "type": "string"
+        },
+        "milestone_id": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "patch": {
+          "default": null,
+          "items": {
+            "properties": {
+              "anchor": {
+                "type": "string"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "field": {
+                "enum": [
+                  "description",
+                  "acceptance_criteria",
+                  "notes"
+                ],
+                "type": "string"
+              },
+              "op": {
+                "enum": [
+                  "replace",
+                  "insert_before",
+                  "insert_after",
+                  "append",
+                  "replace_range"
+                ],
+                "type": "string"
+              },
+              "start": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "op",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "patch_op": {
+          "default": null,
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "length": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "new_text": {
+              "type": "string"
+            },
+            "offset": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "old_text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "field",
+            "new_text"
+          ],
+          "type": "object"
+        },
+        "priority": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "return_full": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_workspace_read",
+    "description": "Read workspace pages (fields or projection=summary), checkpoints and continuations.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "checkpoint": {
+          "type": "string"
+        },
+        "continuation": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "include_archived": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "length": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "managed": {
+          "type": "string"
+        },
+        "offset": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "page_id": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "projection": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "string"
+        },
+        "workspace": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_workspace_write",
+    "description": "Write pages/checkpoints with task_id, page_id, expected_revision and body or patch.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "page_upsert",
+                "page_update",
+                "checkpoint_create",
+                "checkpoint_update",
+                "workspace_save",
+                "workspace_delete",
+                "page_archive",
+                "page_rollback",
+                "continuation_create",
+                "continuation_resume",
+                "project_save"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "body": {
+          "type": "string"
+        },
+        "checkpoint_page_key": {
+          "type": "string"
+        },
+        "checkpoint_revision": {
+          "type": "integer"
+        },
+        "continuation_key": {
+          "type": "string"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "kind": {
+          "default": null,
+          "enum": [
+            "note",
+            "checkpoint",
+            "handoff",
+            "decision",
+            "working_note",
+            "failure_pattern",
+            "artifact"
+          ],
+          "type": "string"
+        },
+        "logical_key": {
+          "type": "string"
+        },
+        "managed": {
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "properties": {
+            "code_refs": {
+              "additionalProperties": false,
+              "description": "Pointers supplied by the client. Nexus never fetches or indexes a checkout.",
+              "properties": {
+                "block_hashes": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "properties": {},
+                  "type": "object"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "commit_sha": {
+                  "type": "string"
+                },
+                "pr_url": {
+                  "type": "string"
+                },
+                "touched_paths": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "watched_paths": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "operation": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        },
+        "page_id": {
+          "type": "string"
+        },
+        "patch": {
+          "items": {
+            "properties": {
+              "anchor": {
+                "type": "string"
+              },
+              "end": {
+                "type": "integer"
+              },
+              "op": {
+                "enum": [
+                  "replace",
+                  "insert_before",
+                  "insert_after",
+                  "append",
+                  "replace_range"
+                ],
+                "type": "string"
+              },
+              "start": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "op",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "receipt_event_id": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "return_full": {
+          "type": "boolean"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "target_provider": {
+          "type": "string"
+        },
+        "target_revision": {
+          "type": "integer"
+        },
+        "target_segment_id": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "workspace_key": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_repo",
+    "description": "Register external Atlas/Lattice source providers, publish Ed25519 Signed Repo Cards, and submit/list Proof-Carrying Proposals (zero source blobs in PostgreSQL).",
+    "inputSchema": {
+      "properties": {
+        "author_pubkey_hex": {
+          "type": "string"
+        },
+        "include_subprojects": {
+          "type": "boolean"
+        },
+        "op": {
+          "enum": [
+            "register_provider",
+            "list_providers",
+            "publish_card",
+            "get_card",
+            "discover_routes",
+            "mint_capability",
+            "submit_proposal",
+            "list_proposals"
+          ],
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "proposal_bundle": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        },
+        "registration": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        },
+        "repo_id": {
+          "type": "string"
+        },
+        "signed_card": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        },
+        "ttl_secs": {
+          "maximum": 3600,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "op",
+        "project"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_code_query",
+    "description": "Discover Multi-Route failover endpoints, verified Signed Repo Card, and mint a short-lived Ed25519 capability token for direct zero-copy data-plane access.",
+    "inputSchema": {
+      "properties": {
+        "allowed_paths": {
+          "description": "Optional path-prefix scope: token only authorizes tree/blocks under these paths (subgraph-scoped ephemeral view).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "include_subprojects": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "repo_id": {
+          "type": "string"
+        },
+        "ttl_secs": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "repo_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_plugin",
+    "description": "Manage project plugins & CPLUGIN authority: list, toggle, configure, approve (64-hex digests), grant, revoke, reconcile UNKNOWN holds.",
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "capability_id": {
+          "type": "string"
+        },
+        "config_json": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "entrypoint_digest": {
+          "type": "string"
+        },
+        "invocation_id": {
+          "type": "string"
+        },
+        "manifest_digest": {
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "list",
+            "toggle",
+            "configure",
+            "approve",
+            "grant",
+            "revoke",
+            "reconcile",
+            "describe",
+            "invoke"
+          ],
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "properties": {},
+          "type": "object"
+        },
+        "plugin_id": {
+          "type": "string"
+        },
+        "principal_id": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "project"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_code_graph",
+    "description": "Render a Vision-Agent PNG (image/png + compact #id legend) of a repo architecture map or impact cone from self-hosted atlasd via cortex-source-graph. Zero source blobs in PostgreSQL.",
+    "inputSchema": {
+      "properties": {
+        "anchor": {
+          "description": "Symbol name or block_id to center the impact cone.",
+          "type": "string"
+        },
+        "include_subprojects": {
+          "type": "boolean"
+        },
+        "max_nodes": {
+          "maximum": 80,
+          "minimum": 4,
+          "type": "integer"
+        },
+        "mode": {
+          "enum": [
+            "architecture",
+            "impact_cone",
+            "product_map"
+          ],
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "repo_id": {
+          "type": "string"
+        },
+        "theme": {
+          "enum": [
+            "dark",
+            "light"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "repo_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "nexus_vcs",
+    "description": "Browse verified Atlas revisions. Provide project and repo_id. Read up to 220 lines, diff revisions or review a signed proposal. Only explicit review actions mutate.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "get",
+            "review",
+            "comment",
+            "elevate",
+            "approve",
+            "request_changes",
+            "merge",
+            "auto",
+            "permissions",
+            "postcheck",
+            "resolve",
+            "undo"
+          ],
+          "type": "string"
+        },
+        "anchor": {
+          "type": "string"
+        },
+        "args": {
+          "description": "Instead of flat fields supply all parameters except op here",
+          "type": "object"
+        },
+        "blast": {
+          "type": "boolean"
+        },
+        "block_id": {
+          "type": "string"
+        },
+        "end_line": {
+          "type": "integer"
+        },
+        "expected": {
+          "type": "string"
+        },
+        "from_rev": {
+          "type": "integer"
+        },
+        "include_trivia": {
+          "default": false,
+          "type": "boolean"
+        },
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "intent",
+            "question",
+            "proposal",
+            "counterexample",
+            "agreement",
+            "state"
+          ],
+          "type": "string"
+        },
+        "limit": {
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "op": {
+          "enum": [
+            "bundle",
+            "deps",
+            "batch_read",
+            "cone",
+            "search",
+            "blame",
+            "revert",
+            "tags",
+            "releases",
+            "tree",
+            "outline",
+            "read",
+            "diff",
+            "log",
+            "worklines",
+            "review_proposal"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "permission": {
+          "type": "object"
+        },
+        "pkg": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "proposal_id": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "raw": {
+          "type": "boolean"
+        },
+        "recipe": {
+          "enum": [
+            "audit_pr",
+            "investigate_symbol"
+          ],
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "owner/repo",
+          "type": "string"
+        },
+        "resolves": {
+          "type": "string"
+        },
+        "reverse": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "string"
+        },
+        "semantic_only": {
+          "default": true,
+          "type": "boolean"
+        },
+        "start_line": {
+          "type": "integer"
+        },
+        "target": {
+          "description": "@block_id or path#symbol",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "text": {
+          "maxLength": 4096,
+          "type": "string"
+        },
+        "thread": {
+          "type": "string"
+        },
+        "to_rev": {
+          "type": "integer"
+        },
+        "tree": {
+          "type": "boolean"
+        },
+        "workline": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  }
+]

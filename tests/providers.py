@@ -7,11 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-gate = Path(sys.argv[1]).resolve()
-source = Path(sys.argv[2]).resolve()
-
-
-def smoke(home):
+def smoke(home, gate, source):
     tools = home / ".local/bin"
     tools.mkdir(parents=True)
     csx = tools / "csx"
@@ -99,6 +95,27 @@ esac
         run("setup", "--enable-permit", ok=False)
         assert not (home / ".codex/rules/csx.rules").exists()
         policy.unlink()
+        # Prove setup rolls back without a signed allowlist, then use a
+        # disposable signer trusted only by this fixture's isolated HOME.
+        run("setup", "--enable-permit", ok=False)
+        assert not policy.exists()
+        import hashlib, time
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        shutil.copy2(os.environ.get("LATTICED_BIN", Path.home()/".local/bin/latticed"), tools/"latticed")
+        key = Ed25519PrivateKey.generate()
+        config = policy.parent
+        (config/"trusted-signers.json").write_text(json.dumps({"DEVS":{"fixture":key.public_key().public_bytes_raw().hex()}}))
+        def canonical(value):
+            return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+        content = {"tier":2,"allow":[["/usr/bin/id","-u"]]}
+        meta = dict(config_set_id="permit-policy",project_id="DEVS",revision=1,
+                    target_scope="local:executable",signer_id="fixture",expires_at=int(time.time())+300)
+        digest = hashlib.sha256(canonical(content)).hexdigest()
+        meta["signature"] = key.sign(canonical(dict(meta,content_sha256=digest))).hex()
+        signed = config/"permit-policy.toml"
+        signed.write_text("".join(f"{k} = {json.dumps(v)}\n" for k,v in meta.items()) +
+                          '[content]\ntier=2\nallow=[["/usr/bin/id","-u"]]\n')
+        signed.chmod(0o600)
         verified = run("setup", "--enable-permit")
         assert "preflight verified" in verified
         snap = verified.split("Backup ")[1].splitlines()[0]
@@ -124,5 +141,13 @@ esac
     print("PASS provider restoration and symlink refusal")
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    smoke(Path(tmp).resolve())
+def test_providers():
+    gate = Path(os.getenv("CORTEXGATE_BIN", Path(__file__).resolve().parents[1]/"target/release/cortexgate"))
+    source = Path(os.environ["CSX_BIN"]) if "CSX_BIN" in os.environ else Path(shutil.which("csx") or "csx")
+    with tempfile.TemporaryDirectory() as tmp:
+        smoke(Path(tmp).resolve(), gate.resolve(strict=True), source.resolve(strict=True))
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        smoke(Path(tmp).resolve(), Path(sys.argv[1]).resolve(strict=True), Path(sys.argv[2]).resolve(strict=True))

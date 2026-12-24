@@ -8,7 +8,7 @@ TARGET = (
     platform.system().lower().replace("darwin", "macos")
     + "-"
     + platform.machine().lower().replace("arm64", "aarch64")
-)
+).replace("macos-aarch64", "macos-arm64")
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

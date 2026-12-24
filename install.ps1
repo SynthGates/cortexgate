@@ -1,12 +1,19 @@
+# --enable-permit forwards owner-confirmed preflight to the signed manager.
 # Requires Windows OpenSSH and PowerShell 7
 #Requires -Version 7
 $ErrorActionPreference = 'Stop'
-$base = $env:CORTEXGATE_RELEASE_URL ?? 'https://github.com/SynthGates/cortexgate/releases/download'
-$tag = $env:CORTEXGATE_TAG ?? 'v7.5.0'
-if ($base -notmatch '^https://' -and $base -notmatch '^http://127\.0\.0\.1:\d+$') { throw 'Release URL requires HTTPS' }
+$base = $env:CORTEXGATE_RELEASE_URL
+if (!$base) { $base = 'https://github.com/SynthGates/CortexGate/releases/download' }
+$tag = $env:CORTEXGATE_TAG
+if (!$tag) { $tag = 'v8.0.0' }
+if ($base -notmatch '^https://' -and $base -notmatch '^http://127\.0\.0\.1:\d+(/[-A-Za-z0-9._/]*)?$') { throw 'Release URL requires HTTPS' }
 if ($tag -notmatch '^v[0-9A-Za-z.-]+$') { throw 'Invalid version' }
 $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
-$target = switch ($arch) { 'X64' { 'windows-x86_64' } 'Arm64' { 'windows-aarch64' } default { throw 'Unsupported CPU' } }
+$target = switch ($arch) {
+    'X64' { 'windows-x86_64' }
+    'Arm64' { 'windows-aarch64' }
+    default { throw 'Unsupported CPU' }
+}
 $tmp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
 try {
     foreach ($name in 'SHA256SUMS','SHA256SUMS.sig','cortexgate.exe') {

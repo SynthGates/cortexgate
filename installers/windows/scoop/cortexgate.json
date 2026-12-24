@@ -1,0 +1,13 @@
+{
+  "version": "8.0.0",
+  "description": "Verify and install Cortex tools",
+  "homepage": "https://github.com/SynthGates/CortexGate",
+  "license": "Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/SynthGates/CortexGate/releases/download/v8.0.0/windows-x86_64-cortexgate.exe#/cortexgate.exe",
+      "hash": "f061727be12430f2f3a89cdecf3b269c7c3d394e10c3f0c5fb1f013c1615aa2b"
+    }
+  },
+  "bin": "cortexgate.exe"
+}

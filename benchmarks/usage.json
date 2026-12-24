@@ -1,0 +1,86 @@
+{
+  "agy763A": {
+    "fresh": 31888,
+    "cached": 102276,
+    "output": 2038,
+    "turns": 1,
+    "bill10": 523056
+  },
+  "agy763B": {
+    "fresh": 34611,
+    "cached": 113928,
+    "output": 1821,
+    "turns": 1,
+    "bill10": 551088
+  },
+  "agy763C": {
+    "fresh": 20806,
+    "cached": 36125,
+    "output": 385,
+    "turns": 1,
+    "bill10": 263435
+  },
+  "agy763StdA": {
+    "fresh": 35092,
+    "cached": 119266,
+    "output": 2097,
+    "turns": 1,
+    "bill10": 575036
+  },
+  "agy763StdB": {
+    "fresh": 35566,
+    "cached": 116757,
+    "output": 1797,
+    "turns": 1,
+    "bill10": 562267
+  },
+  "agy763StdC": {
+    "fresh": 20840,
+    "cached": 36201,
+    "output": 391,
+    "turns": 1,
+    "bill10": 264151
+  },
+  "codex763A": {
+    "fresh": 8950,
+    "cached": 142406,
+    "output": 609,
+    "turns": 1,
+    "bill10": 262356
+  },
+  "codex763B": {
+    "fresh": 7394,
+    "cached": 135703,
+    "output": 496,
+    "turns": 1,
+    "bill10": 234443
+  },
+  "codex763C": {
+    "fresh": 5280,
+    "cached": 59776,
+    "output": 114,
+    "turns": 1,
+    "bill10": 118276
+  },
+  "codex763StdA": {
+    "fresh": 11833,
+    "cached": 339092,
+    "output": 1178,
+    "turns": 1,
+    "bill10": 516322
+  },
+  "codex763StdB": {
+    "fresh": 8825,
+    "cached": 82660,
+    "output": 380,
+    "turns": 1,
+    "bill10": 189910
+  },
+  "codex763StdC": {
+    "fresh": 5239,
+    "cached": 59798,
+    "output": 158,
+    "turns": 1,
+    "bill10": 120088
+  }
+}

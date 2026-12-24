@@ -1,6 +1,13 @@
 use super::*;
+pub(crate) fn target() -> String {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => "macos-arm64".into(),
+        (os, arch) => format!("{os}-{arch}"),
+    }
+}
+
 const BASE: &str = "https://github.com/SynthGates/cortexgate/releases/download";
-const TAG: &str = "v7.5.0";
+const TAG: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 const CORE: [&str; 5] = ["cortexgate", "csx", "nx", "cortex-config", "latticed"];
 const FULL: [&str; 4] = [
     "nexus-server",
@@ -66,7 +73,11 @@ fn verify(dir: &Path, tag: &str, target: &str) -> Result<BTreeMap<String, String
     let text = fs::read_to_string(manifest)?;
     parse_manifest(&text, tag, target)
 }
-fn parse_manifest(text: &str, tag: &str, target: &str) -> Result<BTreeMap<String, String>> {
+pub(super) fn parse_manifest(
+    text: &str,
+    tag: &str,
+    target: &str,
+) -> Result<BTreeMap<String, String>> {
     let mut lines = text.lines();
     ensure!(
         lines.next() == Some(format!("cortexgate-release-v1 {tag} {target}").as_str()),
@@ -164,7 +175,7 @@ pub fn install(ctx: &Home, st: &mut State, s: Setup, upgrade: bool) -> Result<()
                 .all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c)),
         "Use an HTTPS release base or a numeric loopback fixture and a version tag"
     );
-    let target = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
+    let target = target();
     let stage = tempfile::tempdir()?;
     let dir = stage.path();
     let get = |name: &str, max| {

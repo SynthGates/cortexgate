@@ -1,15 +1,17 @@
 #!/bin/sh
 # Bootstrap only the manager. It independently verifies the complete release.
+# --enable-permit forwards owner-confirmed preflight to the signed manager.
 set -eu
 umask 077
 caller_path=${PATH:-/usr/bin:/bin}
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export PATH
-base=${CORTEXGATE_RELEASE_URL:-https://github.com/SynthGates/cortexgate/releases/download}
-tag=${CORTEXGATE_TAG:-v7.5.0}
+base=${CORTEXGATE_RELEASE_URL:-https://github.com/SynthGates/CortexGate/releases/download}
+tag=${CORTEXGATE_TAG:-v8.0.0}
 case $(uname -s) in Darwin) os=macos;; Linux) os=linux;; *) echo 'Use install.ps1 on Windows' >&2; exit 1;; esac
 case $(uname -m) in aarch64|arm64) arch=aarch64;; x86_64|amd64) arch=x86_64;; *) echo 'Unsupported CPU' >&2; exit 1;; esac
 target="$os-$arch"
+if [ "$target" = macos-aarch64 ]; then target=macos-arm64; fi
 printf '%s\n' "$tag" | grep -Eq '^v[0-9A-Za-z.-]+$' || exit 1
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT

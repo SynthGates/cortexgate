@@ -7,22 +7,20 @@ const SERVICES: [(&str, u16); 3] = [
     ("nexus-server", 18090),
 ];
 
-const SIGN_HELP: &str = "No valid local Code Signing identity. Local signing unavailable. Open with: open -a 'Keychain Access' · Certificate Assistant > Create a Certificate > Code Signing. Review trust manually, then run security find-identity -v -p codesigning.";
 pub fn signing_status() {
     if cfg!(target_os = "macos") {
-        match identity(None) {
-            Ok(Some(_)) => println!(
-                "Local Codesign identity available. This does not certify installed binaries."
-            ),
-            Ok(None) => (),
-            Err(e) => eprintln!("Local Codesign check: {e}"),
-        }
+        eprintln!(
+            "Free signing ($0): Ed25519 releases, ad-hoc or optional local certificate. NOTARY_PROFILE is optional."
+        );
     }
 }
 pub fn identity(requested: Option<&String>) -> Result<Option<String>> {
     if !cfg!(target_os = "macos") {
         ensure!(requested.is_none(), "Codesign requires macOS");
         return Ok(None);
+    }
+    if requested.is_none_or(|id| id == "-") {
+        return Ok(Some("-".into()));
     }
     let output = Command::new("/usr/bin/security")
         .args(["find-identity", "-v", "-p", "codesigning"])
@@ -45,18 +43,20 @@ pub fn identity(requested: Option<&String>) -> Result<Option<String>> {
         println!("Using selected Code Signing identity");
         return Ok(Some(id.clone()));
     }
-    match ids.as_slice() {
-        [id] => Ok(Some(id.clone())),
-        [] => {
-            eprintln!("{SIGN_HELP}");
-            Ok(None)
-        }
-        _ => {
-            bail!("Several signing identities available. Choose --identity CERTIFICATE_FINGERPRINT")
-        }
-    }
+    Ok(Some("-".into()))
 }
+pub fn signed(path: &Path) -> bool {
+    Command::new("/usr/bin/codesign")
+        .args(["--verify", "--strict"])
+        .arg(path)
+        .output()
+        .is_ok_and(|out| out.status.success())
+}
+
 pub fn sign(path: &Path, id: &str) -> Result<()> {
+    if id == "-" && signed(path) {
+        return Ok(());
+    }
     for args in [
         &["--force", "--timestamp=none", "--sign", id][..],
         &["--verify", "--strict"][..],
